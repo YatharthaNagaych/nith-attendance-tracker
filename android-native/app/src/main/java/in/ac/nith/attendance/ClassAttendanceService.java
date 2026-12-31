@@ -136,11 +136,10 @@ public class ClassAttendanceService extends Service implements LocationListener 
         lastPingMs = now;
 
         SharedPreferences p = Prefs.get(this);
-        String apiBase = p.getString(Prefs.KEY_API_BASE, Prefs.DEFAULT_API_BASE);
-        if (apiBase == null || apiBase.trim().isEmpty()) {
-            apiBase = Prefs.DEFAULT_API_BASE;
-        }
-        apiBase = apiBase.replaceAll("/+$", "");
+        String rawApiBase = p.getString(Prefs.KEY_API_BASE, Prefs.DEFAULT_API_BASE);
+        final String apiBase = ((rawApiBase == null || rawApiBase.trim().isEmpty())
+                ? Prefs.DEFAULT_API_BASE
+                : rawApiBase).replaceAll("/+$", "");
         String roll = p.getString(Prefs.KEY_ROLL, "");
         if (roll.isEmpty()) return;
 
