@@ -1,0 +1,44 @@
+branch,section,roll_pattern,day,start_time,end_time,subject_code,subject_name,room,type,professor
+CE,A,*,Monday,09:00,10:00,CE-301,Structural Analysis II,LH-2,Lecture,Dr. R. Sharma
+CE,A,*,Monday,10:00,11:00,CE-302,Geotechnical Engineering,LH-2,Lecture,Dr. A. Verma
+CE,A,*,Monday,11:00,12:00,CE-303,Transportation Engineering,LH-3,Lecture,Prof. K. Singh
+CE,A,*,Monday,14:00,16:00,CE-351,Soil Mechanics Lab,CE-LAB,Lab,Dr. A. Verma
+CE,A,*,Tuesday,09:00,10:00,CE-304,Environmental Engineering,LH-1,Lecture,Dr. S. Gupta
+CE,A,*,Tuesday,10:00,11:00,CE-301,Structural Analysis II,LH-1,Lecture,Dr. R. Sharma
+CE,A,*,Tuesday,14:00,16:00,CE-352,Concrete & Structures Lab,CE-LAB,Lab,Dr. R. Sharma
+CE,A,*,Wednesday,09:00,10:00,CE-302,Geotechnical Engineering,LH-2,Lecture,Dr. A. Verma
+CE,A,*,Wednesday,10:00,11:00,CE-303,Transportation Engineering,LH-2,Lecture,Prof. K. Singh
+CE,A,*,Wednesday,11:00,12:00,CE-304,Environmental Engineering,LH-3,Lecture,Dr. S. Gupta
+CE,A,*,Thursday,09:00,10:00,CE-301,Structural Analysis II,LH-1,Lecture,Dr. R. Sharma
+CE,A,*,Thursday,10:00,11:00,CE-304,Environmental Engineering,LH-2,Lecture,Dr. S. Gupta
+CE,A,*,Thursday,14:00,16:00,CE-353,Environmental Engg Lab,CE-LAB,Lab,Dr. S. Gupta
+CE,A,*,Friday,09:00,10:00,CE-302,Geotechnical Engineering,LH-2,Lecture,Dr. A. Verma
+CE,A,*,Friday,10:00,11:00,CE-303,Transportation Engineering,LH-2,Lecture,Prof. K. Singh
+CE,A,*,Friday,11:00,12:00,HS-301,Engineering Economics,CB,Lecture,Dr. M. Thakur
+CSE,A,*,Monday,09:00,10:00,CS-301,Operating Systems,LH-4,Lecture,Dr. P. Kumar
+CSE,A,*,Monday,10:00,11:00,CS-302,Database Management Systems,LH-4,Lecture,Dr. N. Mehta
+CSE,A,*,Monday,14:00,16:00,CS-351,DBMS & SQL Lab,CSE-LAB,Lab,Dr. N. Mehta
+CSE,A,*,Tuesday,09:00,10:00,CS-303,Computer Networks,LH-5,Lecture,Prof. V. Rana
+CSE,A,*,Tuesday,10:00,11:00,CS-304,Machine Learning,LH-5,Lecture,Dr. R. Chauhan
+CSE,A,*,Tuesday,14:00,16:00,CS-352,ML & AI Lab,CC-LAB,Lab,Dr. R. Chauhan
+CSE,A,*,Wednesday,09:00,10:00,CS-301,Operating Systems,LH-4,Lecture,Dr. P. Kumar
+CSE,A,*,Wednesday,10:00,11:00,CS-303,Computer Networks,LH-4,Lecture,Prof. V. Rana
+CSE,A,*,Thursday,10:00,11:00,CS-302,Database Management Systems,LH-5,Lecture,Dr. N. Mehta
+CSE,A,*,Thursday,14:00,16:00,CS-353,Operating Systems Lab,CSE-LAB,Lab,Dr. P. Kumar
+CSE,A,*,Friday,09:00,10:00,CS-304,Machine Learning,LH-4,Lecture,Dr. R. Chauhan
+ECE,A,*,Monday,09:00,10:00,EC-301,Digital Signal Processing,LH-3,Lecture,Dr. D. Sharma
+ECE,A,*,Monday,10:00,11:00,EC-302,Wireless Sensor Networks,LH-3,Lecture,Dr. A. Kapoor
+ECE,A,*,Monday,14:00,16:00,EC-351,DSP & Comm Lab,ECE-LAB,Lab,Dr. D. Sharma
+ECE,A,*,Tuesday,10:00,11:00,EC-303,VLSI Design,LH-6,Lecture,Dr. S. Katoch
+ECE,A,*,Wednesday,14:00,16:00,EC-352,VLSI & Embedded Lab,ECE-LAB,Lab,Dr. S. Katoch
+ECE,A,*,Thursday,09:00,10:00,EC-302,Wireless Sensor Networks,LH-3,Lecture,Dr. A. Kapoor
+ECE,A,*,Friday,10:00,11:00,EC-301,Digital Signal Processing,LH-3,Lecture,Dr. D. Sharma
+EE,A,*,Monday,09:00,10:00,EE-301,Power Systems II,LH-1,Lecture,Dr. H. Negi
+EE,A,*,Tuesday,14:00,16:00,EE-351,Electrical Machines Lab,EE-LAB,Lab,Dr. H. Negi
+EE,A,*,Wednesday,10:00,11:00,EE-302,Control Systems,LH-1,Lecture,Dr. T. Paul
+ME,A,*,Monday,10:00,11:00,ME-301,Heat & Mass Transfer,LH-6,Lecture,Dr. G. Singh
+ME,A,*,Tuesday,14:00,16:00,ME-351,Thermal & Fluid Lab,ME-LAB,Lab,Dr. G. Singh
+ME,A,*,Thursday,09:00,10:00,ME-302,Machine Design,LH-6,Lecture,Prof. B. Lal
+CHE,A,*,Monday,09:00,10:00,CH-301,Mass Transfer II,LH-5,Lecture,Dr. P. Joshi
+CHE,A,*,Wednesday,14:00,16:00,CH-351,Chemical Process Lab,CHE-LAB,Lab,Dr. P. Joshi
+AR,A,*,Monday,09:00,12:00,AR-301,Architectural Design Studio,AR-LAB,Lab,Prof. S. Verma

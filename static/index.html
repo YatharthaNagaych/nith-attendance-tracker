@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#070b14" />
+  <title>NITH Attend — Satellite Campus Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NH</div>
+      <div>
+        <h1>NITH Attend</h1>
+        <p>NIT Hamirpur • Satellite Class Tracker</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="gpsPill" class="gps-pill"><span class="dot"></span><span id="gpsPillText">GPS Locked Off</span></span>
+      <button class="student-chip" onclick="openProfileModal()">
+        <span id="studentChipText">Set Branch &amp; Roll</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <div class="nav-tabs-inner">
+      <button class="tab-btn active" data-tab="map" onclick="switchTab('map')">Satellite Map</button>
+      <button class="tab-btn" data-tab="schedule" onclick="switchTab('schedule')">Schedule</button>
+      <button class="tab-btn" data-tab="tracker" onclick="switchTab('tracker')">Attendance</button>
+      <button class="tab-btn" data-tab="admin" onclick="switchTab('admin')">Admin</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== TAB 1: SATELLITE MAP HERO ==================== -->
+    <section id="view-map" class="view active">
+      <div class="map-grid">
+        <!-- Full-Bleed Satellite Campus Map -->
+        <div class="map-shell">
+          <div class="map-viewport">
+            <!-- Floating Privacy Shield -->
+            <div id="privacyBanner" class="privacy-banner">
+              <div class="p-left">
+                <span class="p-ico" id="privacyIcon">🔒</span>
+                <div>
+                  <strong id="privacyTitle">Privacy Shield Active — GPS is OFF</strong>
+                  <span class="sub" id="privacySub">GPS turns ON strictly during your scheduled class window.</span>
+                </div>
+              </div>
+              <label class="privacy-toggle">
+                <input type="checkbox" id="autoScheduleGpsChk" checked onchange="savePrivacyPrefs()" />
+                Auto
+              </label>
+            </div>
+
+            <!-- Floating Map Layer Controls -->
+            <div class="map-float-controls">
+              <div class="map-chip-group">
+                <button class="map-chip active" id="layerSatBtn" onclick="setMapLayer('sat')">Satellite</button>
+                <button class="map-chip" id="layerStreetBtn" onclick="setMapLayer('street')">Street</button>
+                <button class="map-chip" id="layerDarkBtn" onclick="setMapLayer('dark')">Dark</button>
+              </div>
+              <button class="map-chip-solo" id="layerToggleBtn" onclick="cycleMapLayer()" style="display:none;">Satellite</button>
+              <button class="map-chip-solo" id="pickPinBtn" onclick="togglePickMode()" style="display:none; background:#2563eb; border-color:#60a5fa;">Tap Map to Place</button>
+            </div>
+
+            <div id="map"></div>
+          </div>
+
+          <!-- Campus Zone Jumpers Bar (cleanly below map, above legend — zero overlap!) -->
+          <div class="map-zones-bar">
+            <button class="zone-pill" onclick="focusZone('core')">Academic Core</button>
+            <button class="zone-pill" onclick="focusZone('hostels')">Hostels</button>
+            <button class="zone-pill" onclick="focusZone('kbh')">KBH &amp; Workshop</button>
+            <button class="zone-pill" onclick="centerOnCampus()">Full Campus</button>
+            <button class="zone-pill earth" onclick="openCampusInGoogleEarth()">Google Earth 3D ↗</button>
+          </div>
+
+          <div class="map-legend">
+            <div class="leg-items">
+              <span class="leg-item"><span class="leg-swatch" style="background:#38bdf8;"></span> LH &amp; Depts</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#f59e0b;"></span> Active Class</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#10b981;"></span> Verified Present</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#94a3b8;"></span> Hostels &amp; Gates</span>
+            </div>
+            <span id="mapSubtext" class="muted" style="font-size:0.69rem;">High-Res Esri Satellite • NITH Footprints</span>
+          </div>
+        </div>
+
+        <!-- Sleek Side Stack -->
+        <div class="side-stack">
+          <div class="card">
+            <div class="card-header">
+              <h2>Active Class</h2>
+              <span id="sessionStatusBadge" class="badge badge-gray">Select Class</span>
+            </div>
+
+            <label for="activeClassSelect">Class slot</label>
+            <select id="activeClassSelect" onchange="onSelectActiveClass()"></select>
+            <div id="activeClassInfo" class="active-class-meta"></div>
+
+            <div class="progress-wrap">
+              <div class="progress-track">
+                <div id="dwellBar" class="progress-fill"></div>
+                <div id="thresholdPin" class="threshold-pin" style="left:50%;" data-label="50% Auto"></div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);">
+              <span id="dwellText">0.0 / 60 min (0%)</span>
+              <span id="distText" style="color:#e2e8f0; font-weight:600;">Distance: —</span>
+            </div>
+
+            <div class="action-grid">
+              <button class="btn btn-emerald full" id="gpsStartBtn" onclick="requestStartGps()">Start Class-Time GPS</button>
+              <button class="btn full" id="gpsStopBtn" onclick="stopGps()" style="display:none;">Pause GPS Tracking</button>
+              <button class="btn btn-purple btn-sm" onclick="openProxyModal(state.activeScheduleId)">Log Proxy</button>
+              <button class="btn btn-slate btn-sm" onclick="markClassStatus(state.activeScheduleId, 'Cancelled')">Class Cancelled</button>
+              <button class="btn btn-sm" onclick="markClassStatus(state.activeScheduleId, 'Undo')">Undo Entry</button>
+              <button class="btn btn-sm" onclick="openActiveInGoogleEarth()">Earth 3D ↗</button>
+            </div>
+
+            <p class="muted" style="margin:12px 0 0; font-size:0.72rem;">
+              Auto-locks <strong>Present</strong> after <strong id="thrNote" style="color:#fde68a;">50%</strong> in zone and immediately turns GPS off.
+            </p>
+          </div>
+
+          <!-- Collapsible Test Simulator -->
+          <details class="sim-details">
+            <summary>
+              <span>Demo Walk Simulator</span>
+              <span class="badge badge-amber">Test Anytime</span>
+            </summary>
+            <p class="muted" style="margin:8px 0 6px; font-size:0.73rem;">
+              Real GPS stays locked outside class hours. Simulate walking into LH/Labs anytime to test 50% early-leave lock.
+            </p>
+            <label for="simBuildingSelect">Jump pin to building</label>
+            <select id="simBuildingSelect"></select>
+            <div class="sim-actions">
+              <button class="btn btn-sm btn-amber" onclick="simJumpSelected()">Jump Here</button>
+              <button class="btn btn-sm btn-primary" onclick="simAdvance(10)">+10m</button>
+              <button class="btn btn-sm btn-primary" onclick="simAdvance(15)">+15m</button>
+              <button class="btn btn-sm btn-emerald" onclick="simAdvance(30)">+30m</button>
+              <button class="btn btn-sm" onclick="simJumpTo('NESCAFE')">Nescafe</button>
+            </div>
+            <div id="simFeedback" style="margin-top:8px; font-size:0.75rem; color:#fcd34d;"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SCHEDULE ==================== -->
+    <section id="view-schedule" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="scheduleTitle">My Timetable</h2>
+            <span class="muted" id="scheduleSubtitle">Enter branch &amp; roll number to load your schedule.</span>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="openProfileModal()">Change Branch / Roll</button>
+        </div>
+        <div id="sampleNotice" class="notice warn" style="display:none;">
+          Showing sample NIT Hamirpur timetable. Upload your official branch CSV/JSON in <strong>Admin</strong>.
+        </div>
+        <div class="day-pills" id="dayPills"></div>
+        <div id="scheduleList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ATTENDANCE TRACKER ==================== -->
+    <section id="view-tracker" class="view">
+      <div class="tracker-hero">
+        <div class="card ring-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+              <circle id="overallRing" class="ring-fg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+            </svg>
+            <div class="ring-center">
+              <div class="stat-val blue" id="statOverallPct">0%</div>
+              <div class="stat-lbl">Overall</div>
+            </div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val green" id="statPresentTotal">0 / 0</div>
+            <div class="stat-lbl">Present / Held</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:#a78bfa;" id="statProxyCount">0</div>
+            <div class="stat-lbl">Proxy Logged</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:#94a3b8;" id="statCancelledCount">0</div>
+            <div class="stat-lbl">Cancelled (Excluded)</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="adviceBanner" class="notice ok" style="display:none;"></div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <h2>Subject-Wise Breakdown (75% Target)</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="exportCsv()">Export CSV</button>
+            <button class="btn btn-sm" onclick="resetDemoData()">Clear Demo</button>
+          </div>
+        </div>
+        <div id="subjectBreakdown"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px;">Session History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>Subject</th><th>Room</th><th>Time</th><th>%</th><th>Status</th><th>Source</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ADMIN ==================== -->
+    <section id="view-admin" class="view">
+      <div class="two-col" style="margin-bottom:14px;">
+        <div class="card">
+          <h2>Cloud Sync Status</h2>
+          <p class="muted" style="font-size:0.8rem; margin:6px 0 12px;">
+            Connected automatically to the NIT Hamirpur backend (Postgres). Students only enter their <strong>Branch &amp; Roll Number</strong> once — no server URL setup needed.
+          </p>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="badge badge-green">Auto-Connected</span>
+            <button class="btn btn-sm" onclick="testServerHealth()">Test Connection</button>
+          </div>
+          <div id="serverHealthOut" style="margin-top:10px; font-size:0.8rem;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Privacy &amp; Auto-Attendance Rules</h2>
+          <label for="settingThreshold">Auto-Present Threshold: <strong id="settingThrVal" style="color:#7dd3fc;">50%</strong></label>
+          <input type="range" id="settingThreshold" min="25" max="100" step="5" value="50"
+                 oninput="document.getElementById('settingThrVal').innerText = this.value + '%'" />
+          <div class="form-row">
+            <div>
+              <label for="settingGrace">GPS Window Grace (± min)</label>
+              <input type="number" id="settingGrace" value="5" min="0" max="15" />
+            </div>
+            <div>
+              <label for="settingMaxAcc">Max GPS Accuracy (m)</label>
+              <input type="number" id="settingMaxAcc" value="45" min="15" max="100" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="settingTargetPct">Attendance Target (%)</label>
+              <input type="number" id="settingTargetPct" value="75" min="50" max="95" />
+            </div>
+            <div style="display:flex; align-items:flex-end; padding-bottom:8px;">
+              <label style="display:flex; align-items:center; gap:7px; margin:0; font-size:0.78rem; color:#e2e8f0; cursor:pointer;">
+                <input type="checkbox" id="settingAutoStop" checked style="width:auto; accent-color:#10b981;" />
+                Stop GPS on lock
+              </label>
+            </div>
+          </div>
+          <button class="btn btn-emerald btn-block" style="margin-top:12px;" onclick="saveSettings()">Save Rules</button>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-header">
+            <h2>Upload Timetable (CSV / JSON)</h2>
+            <a class="btn btn-sm" id="templateLink" href="/api/schedule/template" download>Template CSV</a>
+          </div>
+          <p class="muted" style="font-size:0.74rem; margin:0 0 8px;">
+            Columns: <code>branch, section, roll_pattern, day, start_time, end_time, subject_code, subject_name, room, type, professor</code>
+          </p>
+          <input type="file" id="scheduleFile" accept=".csv,.json,text/csv,application/json" />
+          <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-weight:500; color:#e2e8f0; cursor:pointer;">
+            <input type="checkbox" id="replaceScheduleChk" checked style="width:auto; accent-color:#3b82f6;" />
+            Replace existing timetable
+          </label>
+          <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="uploadScheduleFile()">Upload Timetable</button>
+          <div id="uploadResult" style="margin-top:8px; font-size:0.8rem;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Student Data Store</h2>
+            <button class="btn btn-sm" onclick="loadStudentsRoster()">Refresh</button>
+          </div>
+          <p class="muted" style="font-size:0.74rem; margin:0 0 8px;">
+            Privacy-safe roster: attendance stats &amp; consent only — never exposes student GPS locations.
+          </p>
+          <div class="table-wrap" style="max-height:240px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Roll</th><th>Branch</th><th>Consent</th><th>Present</th><th>Proxy</th><th>Canc.</th><th>%</th></tr></thead>
+              <tbody id="rosterBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Campus Buildings, LH &amp; Lab Geofences</h2>
+          <button class="btn btn-sm btn-primary" onclick="startAddBuildingFromMap()">Pick on Satellite Map</button>
+        </div>
+        <div class="form-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom:8px;">
+          <div><label for="bId">Code (e.g., NLH)</label><input id="bId" placeholder="NLH" /></div>
+          <div><label for="bName">Building / Lab Name</label><input id="bName" placeholder="New Lecture Hall" /></div>
+          <div><label for="bBuffer">GPS Drift Buffer (m)</label><input id="bBuffer" type="number" value="20" min="5" max="60" /></div>
+        </div>
+        <div class="form-row" style="grid-template-columns: 1fr 1fr 2fr; margin-bottom:10px;">
+          <div><label for="bLat">Latitude</label><input id="bLat" type="number" step="0.000001" placeholder="31.707450" /></div>
+          <div><label for="bLon">Longitude</label><input id="bLon" type="number" step="0.000001" placeholder="76.526280" /></div>
+          <div><label for="bAliases">Room Aliases (comma-separated)</label><input id="bAliases" placeholder="NLH-1, NLH-2, LH-7" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="saveBuilding()">Save Building Pin</button>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Center</th><th>Buffer</th><th>Aliases</th></tr></thead>
+            <tbody id="buildingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="active" data-tab="map" onclick="switchTab('map')"><span class="ico">🛰️</span>Map</button>
+    <button data-tab="schedule" onclick="switchTab('schedule')"><span class="ico">📅</span>Schedule</button>
+    <button data-tab="tracker" onclick="switchTab('tracker')"><span class="ico">📊</span>Stats</button>
+    <button data-tab="admin" onclick="switchTab('admin')"><span class="ico">⚙️</span>Admin</button>
+  </nav>
+
+  <!-- Student Profile Modal -->
+  <div id="profileModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Student Setup</h2>
+      <p class="muted" style="margin-top:0;">Enter your NIT Hamirpur branch &amp; roll number once to load your timetable and class-time GPS alarms.</p>
+      <label for="pName">Your Name</label>
+      <input id="pName" placeholder="e.g., Yathartha Nagaych" />
+      <div class="form-row">
+        <div>
+          <label for="pBranch">Branch</label>
+          <select id="pBranch">
+            <option value="CE">CE — Civil Engineering</option>
+            <option value="CSE">CSE — Computer Science</option>
+            <option value="ECE">ECE — Electronics &amp; Comm</option>
+            <option value="EE">EE — Electrical Engineering</option>
+            <option value="ME">ME — Mechanical Engineering</option>
+            <option value="CHE">CHE — Chemical Engineering</option>
+            <option value="AR">AR — Architecture</option>
+            <option value="MS">MS — Material Science</option>
+          </select>
+        </div>
+        <div><label for="pSection">Section</label><input id="pSection" value="A" placeholder="A" /></div>
+      </div>
+      <label for="pRoll">Roll Number</label>
+      <input id="pRoll" placeholder="e.g., 22BCE045" />
+      <label style="display:flex; align-items:flex-start; gap:8px; margin-top:12px; font-weight:500; font-size:0.78rem; color:#cbd5e1; cursor:pointer;">
+        <input type="checkbox" id="pConsent" style="width:auto; margin-top:3px; accent-color:#10b981;" />
+        <span>I give <strong>one-time permission</strong> for GPS access <strong>ONLY during scheduled class times</strong>. Tracking auto-starts for class and stops when it ends, cancels, or hits 50% Present.</span>
+      </label>
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button class="btn btn-primary btn-block" onclick="saveProfile()">Save &amp; Load Schedule</button>
+        <button class="btn" onclick="closeProfileModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explicit Location Permission Modal -->
+  <div id="consentModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>One-Time Class-Time GPS Permission</h2>
+      <p class="muted">You only allow this <strong>once</strong> — the app never tracks you 24/7:</p>
+      <ul style="font-size:0.82rem; color:#cbd5e1; padding-left:18px; line-height:1.65;">
+        <li><strong>Strictly class hours:</strong> GPS activates only <code>5 min before</code> to <code>5 min after</code> class (enforced by app + server).</li>
+        <li><strong>Instant shut-off:</strong> Stops immediately at <strong>50%</strong> Present lock, <strong>Cancelled</strong>, or pause.</li>
+        <li><strong>Zero need to open the app:</strong> Select <em>"Allow all the time"</em> once on Android so scheduled class alarms run automatically.</li>
+      </ul>
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button class="btn btn-emerald btn-block" onclick="confirmConsentAndStartGps()">Allow Class-Time GPS</button>
+        <button class="btn" onclick="closeConsentModal()">Not Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Proxy Log Modal -->
+  <div id="proxyModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Log Proxy Attendance</h2>
+      <p class="muted" style="font-size:0.81rem;">
+        Logs this class as <strong>Present (Proxy)</strong> in your personal 75% tracker (labeled separately from GPS-verified attendance) and stops GPS for this slot.
+      </p>
+      <label for="proxyNote">Optional Note</label>
+      <input id="proxyNote" placeholder="e.g., Marked by Rahul / substitute prof" />
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button class="btn btn-purple btn-block" onclick="confirmProxyLog()">Save Proxy Entry</button>
+        <button class="btn" onclick="closeProxyModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

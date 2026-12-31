@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.db
+.vercel/
+.env
+.DS_Store
+android-native/.gradle/
+android-native/build/
+android-native/app/build/
+android-native/local.properties

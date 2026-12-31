@@ -1,0 +1,13 @@
+{
+  "appId": "in.ac.nith.attendance",
+  "appName": "NITH Attendance",
+  "webDir": "../static",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "Geolocation": {
+      "permissions": ["location"]
+    }
+  }
+}
